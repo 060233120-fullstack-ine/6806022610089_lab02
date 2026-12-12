@@ -21,36 +21,65 @@ function countHeld(items: readonly Equipment[], userId: string): number {
 
 /** คืนเฉพาะอุปกรณ์ที่ status เป็น "available" */
 export function listAvailable(items: readonly Equipment[]): Equipment[] {
-  return todo("CP2 listAvailable", items);
+  return items.filter((item) => item.status === "available");
 }
 
 /**
- * ยืมได้เมื่อครบทั้งสามข้อ:
- * 1. มีอุปกรณ์ id นี้อยู่ (ใช้ find แล้วเช็ค undefined)
- * 2. อุปกรณ์ชิ้นนั้นว่าง
- * 3. userId ถือไว้ไม่ถึง MAX_BORROW ชิ้น (ใช้ countHeld)
- * ไม่ผ่านข้อไหนให้ return false (ไม่ต้อง throw)
+- ยืมได้เมื่อครบทั้งสามข้อ:
+- 1. มีอุปกรณ์ id นี้อยู่ (ใช้ find แล้วเช็ค undefined)
+- 2. อุปกรณ์ชิ้นนั้นว่าง
+- 3. userId ถือไว้ไม่ถึง MAX_BORROW ชิ้น (ใช้ countHeld)
+- ไม่ผ่านข้อไหนให้ return false (ไม่ต้อง throw)
  */
 export function canBorrow(items: readonly Equipment[], id: number, userId: string): boolean {
-  return todo("CP2 canBorrow", items, id, userId, countHeld);
+  const item = items.find((e) => e.id === id);
+  if (item === undefined) {
+    return false;
+  }
+  if (item.status !== "available") {
+    return false;
+  }
+  return countHeld(items, userId) < MAX_BORROW;
 }
 
 // ---------- CP3 ----------
 
 /**
- * คืน array ใหม่ที่ชิ้น id นี้เป็น "borrowed" และ borrowedBy = userId
- * ถ้า canBorrow เป็น false ให้ throw
+- คืน array ใหม่ที่ชิ้น id นี้เป็น "borrowed" และ borrowedBy = userId
+- ถ้า canBorrow เป็น false ให้ throw
  */
 export function borrowItem(items: readonly Equipment[], id: number, userId: string): Equipment[] {
-  return todo("CP3 borrowItem", items, id, userId);
+  if (!canBorrow(items, id, userId)) {
+    throw new Error("ไม่สามารถยืมได้: อุปกรณ์ไม่ว่าง ไม่มีรหัสนี้ หรือยืมครบ 3 ชิ้นแล้ว");
+  }
+
+  return items.map((item): Equipment => {
+    if (item.id !== id) {
+      return item;
+    }
+    return { ...item, status: "borrowed", borrowedBy: userId };
+  });
 }
 
 /**
- * คืน array ใหม่ที่ชิ้น id นี้กลับเป็น "available" และไม่มี borrowedBy
- * ถ้าไม่มี id นี้ หรือชิ้นนั้นไม่ได้ถูกยืมอยู่ ให้ throw
+- คืน array ใหม่ที่ชิ้น id นี้กลับเป็น "available" และไม่มี borrowedBy
+- ถ้าไม่มี id นี้ หรือชิ้นนั้นไม่ได้ถูกยืมอยู่ ให้ throw
  */
 export function returnItem(items: readonly Equipment[], id: number): Equipment[] {
-  return todo("CP3 returnItem", items, id);
+  const target = items.find((item) => item.id === id);
+  if (target === undefined) {
+    throw new Error(`ไม่พบอุปกรณ์รหัส ${id}`);
+  }
+  if (target.status !== "borrowed") {
+    throw new Error("ไม่สามารถคืนได้: อุปกรณ์ชิ้นนี้ไม่ได้ถูกยืมอยู่");
+  }
+
+  return items.map((item): Equipment => {
+    if (item.id !== id) {
+      return item;
+    }
+    return { id: item.id, name: item.name, status: "available" };
+  });
 }
 
 // ---------- CP4 ----------
