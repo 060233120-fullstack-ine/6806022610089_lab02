@@ -18,5 +18,5 @@ export interface Equipment {
   id: number;
   name: string;
   status: Status;
-  borrowedBy: string | null; // ถ้าใน store.ts ไม่ได้ใส่ null ให้เช็คว่าใช้ borrowedBy?: string หรือไม่
+  borrowedBy?: string;
 }
